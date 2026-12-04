@@ -1,0 +1,214 @@
+
+% ---------- APPENDIX ----------
+\newpage
+\appendix
+
+\section{Supplemental SAE Results}
+\label{app:supplemental-sae-figures}
+\begin{table}[H]
+\centering
+% This forces the caption to be centered and limits its width
+\caption{\parbox{0.8\textwidth}{\centering Feature area percentages and top-10 averages across SAE layers.}}
+\label{tab:sae_finetune_areas_table}
+\small % Makes the table font slightly smaller to give it more breathing room
+\renewcommand{\arraystretch}{1.2} 
+\begin{tabular}{l l r r r}
+\toprule
+\textbf{Layer} & \textbf{Feature} & \textbf{Pretrained} & \textbf{Fine-tuned} & \textbf{Relative Change} \\
+ & & \textbf{Area (\%)} & \textbf{Area (\%)} & \textbf{(\%)} \\
+\midrule
+\multirow{11}{*}{down.2.1} 
+ & Rank 1: 138 & 20.05 & 20.38 & +1.6 \\
+ & Rank 2: 527 & 28.22 & 26.43 & -6.3 \\
+ & Rank 3: 1759 & 16.60 & 16.54 & -0.4 \\
+ & Rank 4: 3725 & 25.20 & 18.49 & -26.6 \\
+ & Rank 5: 1050 & 37.53 & 31.74 & -15.4 \\
+ & Rank 6: 3722 & 51.89 & 55.66 & +7.3 \\
+ & Rank 7: 2707 & 35.68 & 36.95 & +3.6 \\
+ & Rank 8: 2527 & 17.09 & 11.95 & -30.1 \\
+ & Rank 9: 3459 & 26.69 & 22.88 & -14.3 \\
+ & Rank 10: 452 & 20.96 & 23.34 & +11.3 \\
+ & \textit{Average (Top 10 Features)} & \textit{28.00} & \textit{25.44} & \textit{-7.0} \\
+\midrule
+\multirow{11}{*}{mid.0} 
+ & Rank 1: 4228 & 15.79 & 15.53 & -1.6 \\
+ & Rank 2: 1650 & 14.36 & 14.19 & -1.1 \\
+ & Rank 3: 4554 & 51.66 & 50.29 & -2.6 \\
+ & Rank 4: 4586 & 13.54 & 11.43 & -15.6 \\
+ & Rank 5: 5094 &  8.30 &  8.43 & +1.6 \\
+ & Rank 6: 1074 & 13.51 & 14.68 & +8.7 \\
+ & Rank 7: 2023 & 20.77 & 19.89 & -4.2 \\
+ & Rank 8: 4338 & 21.91 & 20.70 & -5.5 \\
+ & Rank 9: 2361 & 19.86 & 19.14 & -3.6 \\
+ & Rank 10: 509 & 24.58 & 24.15 & -1.7 \\
+ & \textit{Average (Top 10 Features)} & \textit{20.43} & \textit{19.84} & \textit{-2.6} \\
+\midrule
+\multirow{11}{*}{up.0.0} 
+ & Rank 1: 1088 & 5.53 & 5.27 & -4.7 \\
+ & Rank 2: 4099 & 5.92 & 5.27 & -11.0 \\
+ & Rank 3: 55 & 3.03 & 2.93 & -3.2 \\
+ & Rank 4: 2261 & 4.62 & 4.56 & -1.4 \\
+ & Rank 5: 4303 & 3.65 & 3.61 & -0.9 \\
+ & Rank 6: 4063 & 4.36 & 4.04 & -7.5 \\
+ & Rank 7: 3742 & 3.29 & 3.55 & +7.9 \\
+ & Rank 8: 3103 & 9.15 & 7.85 & -14.2 \\
+ & Rank 9: 93 & 2.28 & 2.18 & -4.3 \\
+ & Rank 10: 2835 & 3.71 & 3.65 & -1.8 \\
+ & \textit{Average (Top 10 Features)} & \textit{4.55} & \textit{4.29} & \textit{-4.1} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1 \textwidth]{image/overlay_area_all_layers.png}
+    \caption{Pre-Trained versus Fine Tuned SAE: Top 10 Feature area percentages for layer down.2.1}
+    \label{tab:sae_finetune_areas_graph}
+\end{figure}
+
+
+% ---------- down.2.1 ----------
+\subsection{\texttt{down.2.1} Activation Overlays}
+\begin{center}
+    \includegraphics[page=1, width=\linewidth,
+        height=1\textheight, keepaspectratio]
+        {pdf/top_contrastive_features.pdf}
+\end{center}
+
+\includepdf[pages=1, scale=0.9, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_PRETRAINED_down_2_1.pdf}
+\includepdf[pages=1, scale=0.9, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_FINETUNED_down_2_1.pdf}
+\includepdf[pages=2, scale=0.9, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_PRETRAINED_down_2_1.pdf}
+\includepdf[pages=2, scale=0.9, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_FINETUNED_down_2_1.pdf}
+
+% ---------- mid.0 ----------
+\clearpage
+\subsection{\texttt{mid.0} Activation Overlays}
+\begin{center}
+    \includegraphics[page=3, width=\linewidth,
+        height=1\textheight, keepaspectratio]
+        {pdf/top_contrastive_features.pdf}
+\end{center}
+
+\includepdf[pages=1, scale=0.9, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_PRETRAINED_mid_0.pdf}
+\includepdf[pages=1, scale=0.9, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_FINETUNED_mid_0.pdf}
+\includepdf[pages=2, scale=0.9, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_PRETRAINED_mid_0.pdf}
+\includepdf[pages=2, scale=0.9, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_FINETUNED_mid_0.pdf}
+
+% ---------- up.0.0 ----------
+\clearpage
+\subsection{\texttt{up.0.0} Activation Overlays}
+\begin{center}
+    \includegraphics[page=2, width=\linewidth,
+        height=1\textheight, keepaspectratio]
+        {pdf/top_contrastive_features.pdf}
+\end{center}
+
+\includepdf[pages=1, scale=0.9, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_PRETRAINED_up_0_0.pdf}
+\includepdf[pages=1, scale=0.9, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_FINETUNED_up_0_0.pdf}
+
+\includepdf[pages=2, scale=0.9, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_PRETRAINED_up_0_0.pdf}
+\includepdf[pages=2, scale=0.8, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_FINETUNED_up_0_0.pdf}
+
+
+% ------------------------------------------------------------
+% ---------- Supplemental Attenuation Result ----------
+% ------------------------------------------------------------
+\section{Supplemental Attenuation Results}
+% --- down.2.1 ---
+\includepdf[
+    pages=1, 
+    scale=0.8, 
+    pagecommand={\thispagestyle{plain}}, 
+    addtotoc={1, figure, 1, Attenuated activation overlays for layer down.2.1, fig:atten_down}
+]{pdf/attenuated_activation_overlays_down_2_1.pdf}
+
+% --- mid.0 ---
+\includepdf[
+    pages=1, 
+    scale=0.8, 
+    pagecommand={\thispagestyle{plain}}, 
+    addtotoc={1, figure, 1, Attenuated activation overlays for layer mid.0, fig:atten_mid}
+]{pdf/attenuated_activation_overlays_mid_0.pdf}
+
+% --- up.0.0 ---
+\includepdf[
+    pages=1, 
+    scale=0.8, 
+    pagecommand={\thispagestyle{plain}}, 
+    addtotoc={1, figure, 1, Attenuated activation overlays for layer up.0.0, fig:atten_up}
+]{pdf/attenuated_activation_overlays_up_0_0.pdf}
+
+
+\newpage
+
+% ------------------------------------------------------------
+% ---------- Supplemental Segmentation Result ----------
+% ------------------------------------------------------------
+\section{Supplemental Segmentation Results}
+% --- down ---
+\includepdf[
+    pages=1, 
+    scale=0.8, 
+    pagecommand={\thispagestyle{plain}}, 
+    addtotoc={1, figure, 1, Average face feature segmentation for layer 2.1, fig:seg_base}
+]{pdf/average_face_feature_segmentation_TRANSPOSE.pdf}
+
+% --- mid ---
+\includepdf[
+    pages=1, 
+    scale=0.8, 
+    pagecommand={\thispagestyle{plain}}, 
+    addtotoc={1, figure, 1, Average face feature segmentation for layer mid.0, fig:seg_mid}
+]{pdf/average_face_feature_segmentation_mid_TRANSPOSE.pdf}
+
+
+% --- up ---
+\includepdf[
+    pages=1, 
+    scale=0.8, 
+    pagecommand={\thispagestyle{plain}}, 
+    addtotoc={1, figure, 1, Average face feature segmentation for layer up.0.0, fig:seg_up}
+]{pdf/average_face_feature_segmentation_up_TRANSPOSE.pdf}
+
+
+% ------------------------------------------------------------
+% ---------- Supplemental Dose Response Result ----------
+% ------------------------------------------------------------
+\section{Supplemental Dose Response Results}
+
+% --- down.2.1 ---
+\includepdf[
+    pages=1, 
+    scale=0.8, 
+    pagecommand={\thispagestyle{plain}}, 
+    addtotoc={1, figure, 1, Dose response curve for layer down.2.1, fig:dose_down}
+]{pdf/dose_response_down_2_1.pdf}
+
+% --- mid.0 ---
+\includepdf[
+    pages=1, 
+    scale=0.8, 
+    pagecommand={\thispagestyle{plain}}, 
+    addtotoc={1, figure, 1, Dose response curve for layer mid.0, fig:dose_mid}
+]{pdf/dose_response_mid_0.pdf}
+
+% --- up.0.0 ---
+\includepdf[
+    pages=1, 
+    scale=0.8, 
+    pagecommand={\thispagestyle{plain}}, 
+    addtotoc={1, figure, 1, Dose response curve for layer up.0.0, fig:dose_up}
+]{pdf/dose_response_up_0_0.pdf}
