@@ -180,7 +180,7 @@ The SDXL Turbo model uses a U-Net autoencoder architecture, which involves progr
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.5\textwidth]{sdxl_unet_arch.png} 
+    \includegraphics[width=0.5\textwidth]{image/sdxl_unet_arch.png} 
     \caption{Overview of the SDXL Turbo Architecture \cite{surkov2025onestepenoughsparseautoencoders}.}
     \label{fig:sdxl_unet_arch}
 \end{figure}
@@ -244,7 +244,7 @@ We selected feature 4228 in \texttt{mid.0} as a case study because its activatio
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.8 \textwidth]{mid0_feature_4228_jet_overlay.png}
+    \includegraphics[width=0.8 \textwidth]{image/mid0_feature_4228_jet_overlay.png}
     \caption{Mean activation of feature 4228 in
     \texttt{mid.0}, overlaid on category-average portraits for all 12 prompt groups.}
     \label{fig:mid0_feature_4228_jet_overlay}
@@ -297,7 +297,7 @@ up.0.0  & 7.401 \(\rightarrow\) 5.917 & 5.802 \(\rightarrow\) 5.511 \\
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.8\textwidth]{layer_validation_curves.png}
+    \includegraphics[width=0.8\textwidth]{image/layer_validation_curves.png}
     \caption{SAE training loss and validation reconstruction mean
     squared error (MSE) inside and outside the face box.}
     \label{fig:sae-finetuning}
@@ -358,10 +358,11 @@ Figure~\ref{fig:top3-contrastive-features} shows the three highest-ranked featur
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=1 \textwidth]{top3_contrastive_features.png}
+    \includegraphics[width=1 \textwidth]{image/top3_contrastive_features_2x2_larger_axis_text.png}
     \caption{Top three SAE features by peak raw mean contrast in layers down.2.1, mid.0, and up.0.0.}
     \label{fig:top3-contrastive-features}
 \end{figure}
+
 
 
 To compare the spatial extent of these patterns, we examined the fraction of cells with positive standardized activation for the five highest-ranked features in each layer. In \texttt{down.2.1}, this fraction ranged from 28.7\% to 81.0\%. The corresponding ranges were 3.8\% to 8.5\% in \texttt{mid.0} and 6.9\% to 11.9\% in \texttt{up.0.0}. Thus, even the lowest coverage among the five selected \texttt{down.2.1} features exceeded the highest coverage observed in either of the other two layers.
@@ -391,9 +392,9 @@ up.0.0   & 11.9\% &  8.6\% &  8.1\% &  7.0\% &  6.9\% \\
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=1 \textwidth]{rank1_most_contrastive_layer_comparison.png}
+    \includegraphics[width=1 \textwidth]{image/rank1_most_contrastive_layer_comparison.png}
     \caption{Most contrastive SAE Feature activation overlay area comparison for all layers.}
-    \label{fig:rank1_most_contrastive_layer_comparison}
+    \label{fig:image/rank1_most_contrastive_layer_comparison}
 \end{figure}
 
 
@@ -406,14 +407,14 @@ This aligns with the findings of \cite{cassano2026look}, which note that such vi
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.7\textwidth]{image/demo-down21-138/down21_feature_138_signed_coefficient_histogram.png}
+    \includegraphics[width=0.7\textwidth]{image/down21_feature_138_signed_coefficient_histogram.png}
     \caption{Distribution of feature activations at active positions for Feature 138 (down.2.1.)}
     \label{fig:hist_138}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.7\textwidth]{image/demo-down21-138/down21_feature_138_seed008_sweep.png}
+    \includegraphics[width=0.7\textwidth]{image/down21_feature_138_seed008_sweep.png}
     \caption{Image generation sweep for Feature 138 (down.2.1) across varying intervention strengths $\alpha$}
     \label{fig:sweep_138}
 \end{figure}
