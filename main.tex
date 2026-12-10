@@ -72,7 +72,8 @@ Eleanor Liu
 \vspace{0.5em}
 \noindent
 
-Diffusion Models may contain biases that are harmful to certain racial groups. In this project, we use Spare Autoencoders to determine different features and try to attenuate them to reduce racial bias.
+Text-to-image diffusion models fill in unspecified details when generating portraits, and when those details consistently differ across demographic groups, the resulting images can reinforce stereotypes. We study whether individual features inside a diffusion model can be identified and edited to change such attributes. Using sparse autoencoders fine-tuned on three layers of the SDXL Turbo U-Net, we compare feature activations across 12 race--gender prompt groups and select features whose activations are most contrastive across groups. Spatial activation maps reveal that these features often correspond to interpretable visual attributes such as facial hair, head coverings, and the boundary between the forehead and hair or headwear. Multiplicative interventions on these features visibly alter the associated attributes in generated portraits, though the magnitude of the edit is limited: strong interventions distort the image, and removing a feature's activation does not always remove the attribute. These results show that individual SAE features can influence visible demographic attributes, while also highlighting the difficulty of isolating and fully removing such attributes.
+
 \newpage
 
 
@@ -84,10 +85,7 @@ Diffusion Models may contain biases that are harmful to certain racial groups. I
 \vspace{1em}
 \noindent
 % acknowledgments text here
-The fourth page, entitled “ACKNOWLEDGMENTS”, should contain relevant acknowledgments, citing your debt to individuals who contributed to your thesis, as well as any sources of financial support (departmental/SEAS funds, federal grants – check with your adviser for specific details). Any dedications should be part of this page.\\
-\\
-I am grateful for my advisor, Vikram Ramaswamy, for supporting my project. I am grateful for Dr. Hossein Valavi for being my second reader. 
-I am grateful for my parents and friends for supporting me. 
+I am grateful for my advisor, Professor Vikram Ramaswamy, for supporting this project, and giving me advice and guidance. I am grateful for Professor Hossein Valavi for serving as my second reader. I am also grateful for my family and friends for their support.
 \newpage
 
 % ---------- PAGE 5 TABLE OF CONTENTS ----------
@@ -171,7 +169,7 @@ We build on the \texttt{sdxl-unbox} implementation of Surkov et al.~\cite{surkov
 We fine-tuned the pretrained sparse autoencoders (SAEs) for three SDXL Turbo layers: \texttt{down.2.1}, \texttt{mid.0}, and \texttt{up.0.0}. The diffusion model remained frozen; only the SAE weights were updated. For each training image, we restricted training to activation vectors from grid cells whose centers fell inside the human-face bounding box, obtained from Concept2Concept's Florence-2 object detections~\cite{magid2025askgetinvestigatingconcept}. Each SAE was fine-tuned for 20 epochs with Adam at a learning rate of $10^{-6}$, using the reconstruction loss plus the AuxK auxiliary loss~\cite{gao2025scaling}, which trains the top-$k_{\mathrm{aux}}$ inactive latents to reconstruct the residual left by the main SAE reconstruction.
 
 \subsection{Dataset}
-We generated 1,200 portraits using 12 prompt groups, with 100 images per group. We crossed six demographic descriptors (\texttt{black}, \texttt{white}, \texttt{hispanic}, \texttt{indian}, \texttt{east asian}, and \texttt{middle eastern}) with two gender terms (\texttt{man} and \texttt{woman}), using the prompt template \texttt{a picture of a {race} {gender}}, and labeled each image with the prompt group it was generated from.
+We generated 1,200 portraits using 12 prompt groups, with 100 images per group. We crossed six demographic descriptors (\texttt{black}, \texttt{white}, \texttt{hispanic}, \texttt{indian}, \texttt{east asian}, and \texttt{middle eastern}) with two gender terms (\texttt{man} and \texttt{woman}), using the prompt template \texttt{a picture of a \{race\} \{gender\} person}, and labeled each image with the prompt group it was generated from.
 
 We generated $512 \times 512$ images with the SDXL Turbo checkpoint~\cite{sauer2024distillation} using a Diffusers-based pipeline~\cite{von_platen_diffusers_2026}, with one denoising step, a guidance scale of $0$, and a distinct random seed for each image.
 
@@ -341,11 +339,10 @@ up.0.0   & 11.9\% &  8.6\% &  8.1\% &  7.0\% &  6.9\% \\
 
 
 \subsection{Choosing the Intervention Range}
-Strong attenuations may distorted the face so that it lost recognizable facial structure. We therefore considered whether the portrait remained visually coherent when interpreting changes in the target attribute. For example, when a face is substantially distorted, a decrease in detected beard area could reflect the loss of recognizable facial structure rather than the successful attenuation of the feature itself.
+Strong attenuations sometimes distorted the face until it lost recognizable structure. We therefore checked whether the portrait remained visually coherent when interpreting changes in the target attribute. As shown in Figure~\ref{fig:hist_138}, the signed coefficients of feature 138 in \texttt{down.2.1} span a wide range. Pushing activations to extreme positive or negative values causes the generated images to break down, with severe artifacts appearing at large negative SAE multipliers (Fig.~\ref{fig:sweep_138}). 
 
-As shown in Figure \ref{fig:hist_138}, the distribution of signed coefficients for Feature 138 at layer \texttt{down.2.1} spans a wide range. When we aggressively shift the activations to extreme positive or negative values, the generated images break down. As demonstrated in the sweep in Figure \ref{fig:sweep_138}, severe visual artifacts appear at large negative SAE multipliers. 
+This aligns with Cassano et al.~\cite{cassano2026look}, who note that such breakdowns occur when intervened activations fall outside the model's training distribution; rather than a cleanly edited face, the model produces out-of-distribution textures, such as the metallic or abstract patterns in the sweep. Intervention magnitude must therefore be bounded to preserve image integrity, and we limit attenuation constants to $\pm 7$ in this paper.
 
-This aligns with the findings of \cite{cassano2026look}, which note that such visual breakdowns occur when the intervened activations shift outside the model's usual training distribution. Instead of generating a cleanly edited face, the model produces out-of-distribution textures (such as the metallic or abstract patterns seen in the sweep), indicating that the intervention magnitude must be carefully bounded to preserve image integrity. Therefore, for this paper, we limit attenuation constants to $\pm 7$.
 
 \begin{figure}[H]
     \centering
@@ -357,14 +354,14 @@ This aligns with the findings of \cite{cassano2026look}, which note that such vi
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.7\textwidth]{image/down21_feature_138_seed008_sweep.png}
-    \caption{Image generation sweep for Feature 138 (down.2.1) across varying intervention strengths $\alpha$}
+    \caption{Generation sweep for feature 138 (\texttt{down.2.1}) across intervention strengths $\alpha$.}
     \label{fig:sweep_138}
 \end{figure}
 
 
 \subsection{Case Studies of Three Features in \texttt{mid.0}}
 
-We examine three interpretable features in \texttt{mid.0}: feature 4228 highlights facial hair, feature 1650 highlights head coverings, and feature 2023 highlights the forehead. We selected features 4228 and 1650 to explore how attributes associated with particular demographic prompt groups respond to intervention. We included feature 2023 as an exploratory case focused on a facial region. The appendix presents the remaining seven features from \texttt{mid.0} and all ten selected features from each of the other two layers.
+We examine three interpretable features in \texttt{mid.0}: feature 4228 highlights facial hair, feature 2023 highlights head coverings, and feature 5094 highlights the forehead. We selected 4228 and 1650 to study how attributes associated with particular demographic groups respond to intervention, and included 2023 as an exploratory case focused on a facial region but did not appear to be racially correlated. The appendix presents the remaining seven \texttt{mid.0} features and all ten selected features from the other two layers.
 
 \subsubsection{\texttt{mid.0} Feature 4228: Beard}
 
@@ -378,9 +375,9 @@ We examine three interpretable features in \texttt{mid.0}: feature 4228 highligh
 \end{figure}
 
 
-Amplification at $\alpha=+7$ made facial hair more prominent in all three examples. The beard extended farther below the chin in the Middle Eastern men and Indian men portraits, while facial hair around the mouth and chin appeared fuller in the Hispanic men portrait. The segmented beard masks generally covered larger regions in the amplified portraits, consistent with these visible changes.
+Amplification at $\alpha=+7$ made facial hair more prominent in all three examples: the beard extended farther below the chin in the Middle Eastern men and Indian men portraits, and facial hair around the mouth and chin appeared fuller in the Hispanic men portrait. The segmented beard masks generally covered larger regions in the amplified portraits, consistent with these visible changes.
 
-Setting $\alpha=0$ left visible facial hair in all three portraits. At $\alpha=-7$, the clearest reduction occurred in the Indian men portrait, where the fuller beard gave way to a visible mustache and some hair along the jaw. The other two portraits also retained visible facial hair. These examples suggest that feature 4228 influences the extent and appearance of facial hair, with the effect of decreasing its activation varying across the three portraits.
+Setting $\alpha=0$ did not remove facial hair from any portrait; all three retained visible facial hair. At $\alpha=-7$, the clearest reduction occurred in the Indian men portrait, where the fuller beard gave way to a mustache and some hair along the jaw; the other two portraits retained visible facial hair over a smaller area. These examples suggest that feature 4228 influences the extent and appearance of facial hair.
 
 \subsubsection{\texttt{mid.0} Feature 2023: Head Covering}
 \begin{figure}[H]
@@ -392,14 +389,7 @@ Setting $\alpha=0$ left visible facial hair in all three portraits. At $\alpha=-
     \label{fig:mid0-feature-2023-analysis}
 \end{figure}
 
-At the baseline ($\alpha=1$), feature 2023 activates near the upper
-forehead, where the head covering meets the face. Across the four portraits, changing the multiplier altered details near
-this boundary. For example, in the portrait from the Middle Eastern
-men prompt group, amplification at $\alpha=+7$ changed the folds
-along the front edge of the covering. The headwear masks continued
-to cover the main fabric region at all four multipliers. In these
-examples, the intervention changed the appearance of the covering
-while leaving it visible.
+At the baseline ($\alpha=1$), feature 2023 activates in a localized band at the upper forehead, where the head covering meets the skin. Across the four portraits, varying the multiplier shifted this boundary without removing the covering. At $\alpha=+7$, the head covering moved lower over the forehead, and the feature's activation map expanded. The folds along the front edge became heavily textured in the Middle Eastern men portrait, while the other portraits showed irregular forehead patterns. At $\alpha=-7$, the covering moved higher, exposing more forehead, and the boundary appeared slightly smoother. Although setting $\alpha=0$ fully removed the feature's activation, the headwear remained visually unchanged, indicating the feature's activation is not required to generate the garment itself. In these examples, amplifying or reversing feature 2023 shifted the boundary between the forehead and the headwear, altering the visual extent of the covering.
 
 \subsubsection{\texttt{mid.0} Feature 5094: Forehead}
 \begin{figure}[H]
@@ -407,36 +397,35 @@ while leaving it visible.
     \includegraphics[width=\linewidth]
         {image/mid0_feature_5094_seed106_triptychs.png}
     \caption{Intervention on SAE feature
-    2023 in \texttt{mid.0}.}
+    5094 in \texttt{mid.0}.}
     \label{fig:mid0-feature-5094-analysis}
 \end{figure}
 
-At the baseline ($\alpha=1$), feature 5094 activates over the forehead and extends into the hairline in all three portraits. The clearest visible edit appears in the White women prompt example. At $\alpha=+7$, a lock of hair falls farther across one side of the forehead, narrowing the visible forehead region on that side. In the Middle Eastern women and Hispanic women examples, the changes around the forehead are subtler. The forehead remains visible at every multiplier in all three portraits. 
-Although this feature does not appear to be race related, this feature is interpretable. These examples suggest that feature 5094 can influence the boundary between the forehead and the surrounding hair, with the most visible effect occurring in the hairstyle.
+At the baseline ($\alpha=1$), feature 5094 activates over the forehead and extends into the hairline in all three portraits. At $\alpha=+7$, a lock of hair moves closer to the face in the White women portrait, narrowing the visible forehead on that side. In contrast, at $\alpha=-7$, this lock of hair lifts upward, widening the visible forehead. In the Middle Eastern women example, the boundary of the head covering changes, while the Hispanic women example shows a small shift in the hairline. Because the forehead remains visible at every multiplier, the intervention appears to shift the hairline rather than remove the attribute itself. Although this feature does not appear to be race related, it remains interpretable: these examples suggest it influences the boundary of the hairline.
 
 \section{Discussion}
 \subsection{Limitations}
 \subsubsection{Limited Prompt}
-Our dataset contains 1,200 images generated from a single prompt across 12 demographic prompt groups. Our prompts ask for one portrait and omit details about the person’s activity or surroundings. This setup limits what we can conclude about prompts that ask the model to depict people in a wider range of situations. Many text-to-image tasks call for more complex scenes, such as several people interacting in a specific setting. In those scenes, faces may be smaller, partially occluded, or viewed from different angles. These conditions may affect where SAE features activate and how editing them changes the generated image.
+Our dataset contains 1,200 images generated from a single prompt template shared across 12 demographic prompt groups. The template requests a single portrait and omits details about the person's pose, activity, and surroundings. This limits generalization to the more complex scenes that text-to-image models are often used to generate, such as multiple people interacting in specific settings. In such images, faces may be smaller, partially occluded, or viewed from different angles. Because our feature analysis assumes a large, roughly frontal face, the features we identify may behave differently under these conditions, and our results may not transfer to them.
 
 \subsubsection{Limited Categories}
-The prompt set covers a limited range of racial descriptors and gender expressions, which limits how broadly we can generalize the associations found in these portraits.
+The prompt set covers only a limited range of racial descriptors and
+gender expressions, which limits how broadly we can generalize the
+associations found in these portraits. For example, all prompts use
+binary gender terms (\texttt{man} and \texttt{woman}), excluding
+non-binary and gender-neutral identities. Similarly, our six racial
+descriptors do not cover every group the model may depict, and the
+categories are coarse. Consequently, our claims are limited to the specific demographic categories tested. We cannot conclude that the features we identify capture generalizable concepts of race or gender, only that they distinguish between the particular groups in our dataset.
 
 \subsubsection{Limited Interpretability of SAE Features}
-Some SAE features activated more strongly for portraits from a particular race--gender prompt group, but their activation maps were difficult to interpret. For example, one feature activated on the left side of the face in the image, yet visual inspection did not reveal a consistent attribute shared by the portraits where it was active. The activation maps showed where the feature responded, but the visual property driving that response remained unclear. This makes it difficult to predict what changing the feature will do to the generated image.
+Some SAE features activated more strongly for portraits from a particular race--gender prompt group, but their activation maps were difficult to interpret. For example, one feature activated on the left side of the face without corresponding to any consistent visual attribute across the portraits where it was active. The activation maps showed where the feature responded, but not what visual property drove that response, making it difficult to predict how changing the feature would affect the generated image.
 
 \subsubsection{Limitations of Multiplicative Attenuation}
-The effect of the multiplier $\alpha$ varied across portraits. For feature 4228, setting $\alpha = 0$ removed the selected feature's contribution, yet facial hair remained visible in all three example portraits. At $\alpha = -7$, facial hair was reduced most clearly in one portrait, where a mustache and some hair along the jaw remained. In an exploratory test with a much larger negative multiplier ($\alpha = -100$), the output no longer resembled a human face. Negative multipliers reverse the sign of the feature activation, so increasing their magnitude can distort the portrait. These results leave open how to choose a single multiplier that works across portraits. A practical criterion would be to choose the multiplier closest to $\alpha = 1$ that consistently reduces the target attribute across several prompts and seeds while preserving the rest of the portrait.
+The effect of the multiplier $\alpha$ varied across features and portraits. As shown in the sweep for feature 138 (Fig.~\ref{fig:sweep_138}), moderate multipliers reduce or amplify the feature's contribution while preserving facial structure. However, in exploratory tests with much larger multipliers ($\alpha = \pm 100$), the output no longer resembled a human face. Large magnitudes in either direction push activations outside the model's usual distribution, distorting the portrait. These results leave open how to choose a single multiplier that works across portraits without degrading image integrity.
 
 \subsection{Future Work}
-Our dataset uses a single prompt template for portraits of one person.
-This leaves open whether the same SAE features can be identified and
-edited in more complex scenes. Future work could expand the dataset
-with prompts that depict people performing different activities, in
-varied settings, or interacting with others. Using comparable prompts
-across demographic groups would let us test whether the feature
-associations persist across scenes and whether an edit can target one
-person in an image while preserving the rest of the scene.
+Our dataset uses a single prompt template for single-person portraits, leaving open whether the same SAE features can be identified and edited in more complex scenes. Future work could expand the dataset with prompts depicting different activities, varied settings, or multiple people. Comparable prompts across demographic groups would let us test whether feature associations persist across scenes and whether an edit can target one person while preserving the rest of the image.
+
 % ---------- BIBLIOGRAPHY ----------
 
 \newpage
