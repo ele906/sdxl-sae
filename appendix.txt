@@ -129,7 +129,7 @@
 \section{Supplemental Attenuation Results}
 % --- down.2.1 ---
 \includepdf[
-    pages=1, 
+    pages=1-10, 
     scale=0.8, 
     pagecommand={\thispagestyle{plain}}, 
     addtotoc={1, figure, 1, Attenuated activation overlays for layer down.2.1, fig:atten_down}
@@ -137,7 +137,7 @@
 
 % --- mid.0 ---
 \includepdf[
-    pages=1, 
+    pages=1-10, 
     scale=0.8, 
     pagecommand={\thispagestyle{plain}}, 
     addtotoc={1, figure, 1, Attenuated activation overlays for layer mid.0, fig:atten_mid}
@@ -145,7 +145,7 @@
 
 % --- up.0.0 ---
 \includepdf[
-    pages=1, 
+    pages=1-10, 
     scale=0.8, 
     pagecommand={\thispagestyle{plain}}, 
     addtotoc={1, figure, 1, Attenuated activation overlays for layer up.0.0, fig:atten_up}
@@ -160,7 +160,7 @@
 \section{Supplemental Segmentation Results}
 % --- down ---
 \includepdf[
-    pages=1, 
+    pages=1-10, 
     scale=0.8, 
     pagecommand={\thispagestyle{plain}}, 
     addtotoc={1, figure, 1, Average face feature segmentation for layer 2.1, fig:seg_base}
@@ -168,7 +168,7 @@
 
 % --- mid ---
 \includepdf[
-    pages=1, 
+    pages=1-10, 
     scale=0.8, 
     pagecommand={\thispagestyle{plain}}, 
     addtotoc={1, figure, 1, Average face feature segmentation for layer mid.0, fig:seg_mid}
@@ -177,7 +177,7 @@
 
 % --- up ---
 \includepdf[
-    pages=1, 
+    pages=1-10, 
     scale=0.8, 
     pagecommand={\thispagestyle{plain}}, 
     addtotoc={1, figure, 1, Average face feature segmentation for layer up.0.0, fig:seg_up}
@@ -191,7 +191,7 @@
 
 % --- down.2.1 ---
 \includepdf[
-    pages=1, 
+    pages=1-10, 
     scale=0.8, 
     pagecommand={\thispagestyle{plain}}, 
     addtotoc={1, figure, 1, Dose response curve for layer down.2.1, fig:dose_down}
@@ -199,7 +199,7 @@
 
 % --- mid.0 ---
 \includepdf[
-    pages=1, 
+    pages=1-10, 
     scale=0.8, 
     pagecommand={\thispagestyle{plain}}, 
     addtotoc={1, figure, 1, Dose response curve for layer mid.0, fig:dose_mid}
@@ -207,7 +207,7 @@
 
 % --- up.0.0 ---
 \includepdf[
-    pages=1, 
+    pages=1-10, 
     scale=0.8, 
     pagecommand={\thispagestyle{plain}}, 
     addtotoc={1, figure, 1, Dose response curve for layer up.0.0, fig:dose_up}
