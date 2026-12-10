@@ -96,7 +96,7 @@ I am grateful for my parents and friends for supporting me.
 
 % ---------- INTRODUCTION ----------
 \section{Introduction}
-Text-to-image diffusion models generate images from a natural-language prompt. Their ability to turn a short prompt into a realistic image makes them useful and widespread for applications for digital art. Models such as Stable Diffusion and Midjourney are widely used and adopted in the market. ~\cite{mccormack2024artstation}. When generating portraits, these models fill in details that the prompt leaves unspecified, such as whether a person has facial hair or wears a head covering. If a model repeatedly assigns particular attributes to people from certain demographic groups, the resulting portraits can reinforce stereotypes. This motivates our study of how internal features in a diffusion model influence the way it depicts people across demographic groups.
+Text-to-image diffusion models generate images from a natural-language prompt. Their ability to turn a short prompt into a realistic image makes them useful and widespread for applications for digital art. Models such as Stable Diffusion and Midjourney are widely used and adopted in the market~\cite{mccormack2024artstation}. When generating portraits, these models fill in details that the prompt leaves unspecified, such as whether a person has facial hair or wears a head covering. If a model repeatedly assigns particular attributes to people from certain demographic groups, the resulting portraits can reinforce stereotypes. This motivates our study of how internal features in a diffusion model influence the way it depicts people across demographic groups.
 
 Prior work has shown that diffusion models can reflect demographic imbalances and stereotypes. Diffusion models trained for face generation could amplify imbalances in perceived race, gender, and age~\cite{perera2023analyzingbiasdiffusionbasedface}. Image prompts including occupations could produce skewed demographic representations~\cite{naik2023social}~\cite{luccioni2023stable}. Text-to-image models often depicted national identities with stereotypical visual attributes~\cite{jha2024visage}. Together, these studies motivate examining both who appears in generated images and how people are depicted when a prompt specifies a demographic group.
 
@@ -150,7 +150,7 @@ SAEs can be used to interpret and unpack diffusion models~\cite{surkov2024unpack
 % - what model we use: sdxl Turbo + architecture
 % - sae model + architecture
 % - dataset
-
+\section{Method}
 \subsection{SDXL Turbo}
 Latent diffusion models perform denoising in a compressed image representation and use cross-attention to condition generation on text~\cite{rombach2022latent}. SDXL Turbo uses a U-Net architecture that progressively downsamples an image and then progressively upsamples it, and is able to generate an image in a single denoising step (Fig.~\ref{fig:sdxl_unet_arch}). We adopt this single-step setting so that changes in the output can be attributed to our interventions in the denoising U-Net rather than to later steps. 
 
@@ -158,20 +158,20 @@ Latent diffusion models perform denoising in a compressed image representation a
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.5\textwidth]{image/sdxl_unet_arch.png} 
-    \caption{Overview of the SDXL Turbo Architecture \cite{surkov2025onestepenoughsparseautoencoders}.}
+    \caption{Overview of the SDXL Turbo Architecture \cite{surkov2025onestep}.}
     \label{fig:sdxl_unet_arch}
 \end{figure}
 
 We intervene on three layers, one per stage of the U-Net: \texttt{down.2.1} for the early downsampling stage, \texttt{mid.0} for the bottleneck, and \texttt{up.0.0} for the late upsampling stage. Different U-Net stages tend to encode different features~\cite{tinaz2025emergence}: early stages control image composition, middle stages finalize composition while remaining responsive to stylistic edits, and late stages affect mainly textural detail.
 
-We build on the \texttt{sdxl-unbox} implementation of Surkov et al.~\cite{surkov2025onestep}, fine-tuning separate SAEs on activations these three layers. To find features that respond differently across demographic groups, we generate portraits from a fixed prompt template, "a portrait of a {race} {gender} person," substituting each race and gender term, and compare feature activations across the resulting prompt groups. We then intervene on individual features while holding the prompt and random seed fixed. This lets us test whether a feature associated with a demographic prompt group consistently affects a visible attribute such as facial hair, and whether that effect persists across prompts and seeds.
+We build on the \texttt{sdxl-unbox} implementation of Surkov et al.~\cite{surkov2025onestep}, fine-tuning separate SAEs on activations from these three layers. To find features that respond differently across demographic groups, we generate portraits from a fixed prompt template, "a picture of a {race} {gender} person," substituting each race and gender term, and compare feature activations across the resulting prompt groups. We then intervene on individual features while holding the prompt and random seed fixed. This lets us test whether a feature associated with a demographic prompt group consistently affects a visible attribute such as facial hair, and whether that effect persists across prompts and seeds.
 
 
 \subsection{Fine-Tuning the Pretrained SAEs} 
 We fine-tuned the pretrained sparse autoencoders (SAEs) for three SDXL Turbo layers: \texttt{down.2.1}, \texttt{mid.0}, and \texttt{up.0.0}. The diffusion model remained frozen; only the SAE weights were updated. For each training image, we restricted training to activation vectors from grid cells whose centers fell inside the human-face bounding box, obtained from Concept2Concept's Florence-2 object detections~\cite{magid2025askgetinvestigatingconcept}. Each SAE was fine-tuned for 20 epochs with Adam at a learning rate of $10^{-6}$, using the reconstruction loss plus the AuxK auxiliary loss~\cite{gao2025scaling}, which trains the top-$k_{\mathrm{aux}}$ inactive latents to reconstruct the residual left by the main SAE reconstruction.
 
 \subsection{Dataset}
-We generated 1,200 portraits using 12 prompt groups, with 100 images per group. We crossed six demographic descriptors (\texttt{black}, \texttt{white}, \texttt{hispanic}, \texttt{indian}, \texttt{east asian}, and \texttt{middle eastern}) with two gender terms (\texttt{man} and \texttt{woman}), using the prompt template \texttt{a picture of a {descriptor} {gender}}, and labeled each image with the prompt group it was generated from.
+We generated 1,200 portraits using 12 prompt groups, with 100 images per group. We crossed six demographic descriptors (\texttt{black}, \texttt{white}, \texttt{hispanic}, \texttt{indian}, \texttt{east asian}, and \texttt{middle eastern}) with two gender terms (\texttt{man} and \texttt{woman}), using the prompt template \texttt{a picture of a {race} {gender}}, and labeled each image with the prompt group it was generated from.
 
 We generated $512 \times 512$ images with the SDXL Turbo checkpoint~\cite{sauer2024distillation} using a Diffusers-based pipeline~\cite{von_platen_diffusers_2026}, with one denoising step, a guidance scale of $0$, and a distinct random seed for each image.
 
@@ -184,26 +184,25 @@ We generated $512 \times 512$ images with the SDXL Turbo checkpoint~\cite{sauer2
 % dose response
 % avg segmentation 
 
-We test whether selected contrastive SAE features influence the visual attributes associated with their activations. During image generation, we modify the activation of a selected feature and compare the resulting image with a baseline generated using the same prompt and random seed.
+We test whether selected contrastive SAE features influence the visual attributes associated with their activations. During image generation, we modify the activation of a selected feature and compare the resulting image with a baseline generated using the same prompt and random seed. We first describe how features are selected, then evaluate them through spatial activation maps, dose–response interventions, and segmentation of the affected region.
 
 \subsection{Selection of Top Contrastive Features}
-To identify candidate SAE features for attenuation, we first average each feature's activation over spatial positions within each image. We then compute the mean activation for each of the 12 prompt categories, using 100 images per category. 
+To identify candidate SAE features for attenuation, we first average each feature's activation over spatial positions within each image, then compute the mean activation for each of the 12 prompt groups using 100 images per group.
 
-For each layer, we pool the ten features with the highest mean activation in each category. We rank the pooled features by the difference between their highest category mean and the average of the other 11 category means. We keep the ten features with the largest contrasts for further analysis.
+For each layer, we take the features with the highest mean activation in each group and pool them across groups. We rank the pooled features by the difference between their highest group mean and the average of the other 11 group means, and keep the ten features with the largest contrast scores at that layer for further analysis.
 
-For the pixelwise analysis of each layer, we standardize each feature's category mean at each spatial position $(x,y)$:
+For the pixelwise analysis of each layer, we standardize each feature's group mean at each spatial position $(x,y)$:
 \[
 z_{f,c}(x,y) =
 \frac{\mu_{f,c}(x,y) - \mu_{f,\mathrm{all}}(x,y)}
      {\sigma_{f,\mathrm{all}}(x,y)}.
 \]
-Here, $\mu_{f,c}(x,y)$ is the mean activation of feature $f$ across
-the 100 images in category $c$, while $\mu_{all,c}$ is the mean activation of feature $f$ across all 1{,}200 images in the dataset. The pooled mean $\mu_{f,\mathrm{all}}(x,y)$ and sample standard deviation $\sigma_{f,\mathrm{all}}(x,y)$ are computed across all 1{,}200 images at the same spatial position.
+Here, $\mu_{f,c}(x,y)$ is the mean activation of feature $f$ across the 100 images in group $c$, while $\mu_{f,\mathrm{all}}(x,y)$ and $\sigma_{f,\mathrm{all}}(x,y)$ are the mean and sample standard deviation of feature $f$ across all 1{,}200 images at the same spatial position.
 
 \subsection{Feature Attenuation}
-We used a multiplicative intervention to modify the activations of a selected sparse autoencoder (SAE) feature. Let $z_0$ denote the original activation of the feature at a spatial location and $z'$ denote the modified activation. 
+For each dose--response sweep, we selected one SAE feature from \texttt{down.2.1}, \texttt{mid.0}, or \texttt{up.0.0} and intervened at its layer during SDXL Turbo's single denoising step. We applied the same multiplier $\alpha$ across the full spatial grid, holding the prompt and seed fixed. At each location, we added $(\alpha-1)z_0\mathbf{d}$ to the original layer output, where $z_0$ was the feature's original activation and $\mathbf{d}$ was its decoder direction. This changed the feature's contribution from $z_0\mathbf{d}$ to $\alpha z_0\mathbf{d}$.
 
-We scaled the activation as $z' = \alpha z_0$. A multiplier of $\alpha=1$ served as the control, $\alpha=0$ removed the feature's contribution, and negative multipliers reversed the sign of its nonzero activations. Locations with $z_0=0$ remained at zero under multiplication. 
+The $\alpha=1$ control added zero and therefore reproduced the baseline image. Setting $\alpha=0$ removed the feature's contribution, and negative multipliers flipped its sign. Inactive locations received a zero update. We used segmentation masks after generation to measure regional effects.
 
 \subsection{Semantic Segmentation}
 To quantify changes in facial attributes following an intervention,
@@ -215,46 +214,18 @@ of pixels assigned to the corresponding class divided by the number
 of pixels in a defined reference region. We then compared coverage
 between portraits generated with the same prompt and seed.
 
-\subsection{Qualitative Example: mid.0 Feature 4228}
-
-We selected feature 4228 in \texttt{mid.0} as a case study because its activations were concentrated around the lower face in several prompt groups. Figure~\ref{fig:mid0_feature_4228_jet_overlay} shows the mean activation maps for all 12 groups. The overlap with the beard region motivated us to test whether changing the feature's activation would alter the appearance of facial hair.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.8 \textwidth]{image/mid0_feature_4228_jet_overlay.png}
-    \caption{Mean activation of feature 4228 in
-    \texttt{mid.0}, overlaid on category-average portraits for all 12 prompt groups.}
-    \label{fig:mid0_feature_4228_jet_overlay}
-\end{figure}
-
-Figure~\ref{fig:mid0-feature-4228-demo} compares portraits generated with a single seed for Middle Eastern men, Indian men, and Hispanic men. Within each group, we held the prompt and starting latent fixed and varied the feature multiplier $\alpha$. Each group of panels shows the generated portrait, the SAE activation overlay, and the beard mask predicted by the face parser.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\linewidth]
-        {image/mid0_feature_4228_seed161_3.png}
-    \caption{Intervention on SAE feature
-    4228 in \texttt{mid.0}.}
-    \label{fig:mid0-feature-4228-demo}
-\end{figure}
-
-
-Amplification at $\alpha=+7$ made facial hair more prominent in all three examples. The beard extended farther below the chin in the Middle Eastern men and Indian men portraits, while facial hair around the mouth and chin appeared fuller in the Hispanic men portrait. The segmented beard masks generally covered larger regions in the amplified portraits, consistent with these visible changes.
-
-Setting $\alpha=0$ left visible facial hair in all three portraits. At $\alpha=-7$, the clearest reduction occurred in the Indian men portrait, where the fuller beard gave way to a visible mustache and some hair along the jaw. The other two portraits also retained visible facial hair. These examples suggest that feature 4228 influences the extent and appearance of facial hair, with the effect of decreasing its activation varying across the three portraits.
-
 
 \section{Results}
 \subsection{Fine Tuning Results}
-We selected each checkpoint by its lowest validation reconstruction MSE inside the face box. As shown in Figure~\ref{fig:sae-finetuning},
-validation MSE decreased both inside and outside the box for all three
-layers. On the held-out test sets, inside-box MSE decreased from
-$2.188$ to $1.570$ for \texttt{down.2.1}, from $4.866$ to $4.457$
-for \texttt{mid.0}, and from $7.401$ to $5.917$ for \texttt{up.0.0}.
-Outside-box MSE also decreased for all three layers. 
+Fine-tuning on activation vectors inside the face box improved reconstruction on held-out images in all three layers (Table~\ref{tab:mse_results}). Relative to the pretrained SAEs, inside-box MSE decreased by $28.3\%$ for \texttt{down.2.1}, $8.4\%$ for \texttt{mid.0}, and $20.1\%$ for \texttt{up.0.0}. Outside-box MSE also decreased in all three layers, with smaller relative reductions of $17.1\%$, $2.8\%$, and $5.0\%$, respectively. Figure~\ref{fig:sae-finetuning} shows the training loss and validation reconstruction MSE over 20 epochs. Validation MSE fell in both regions at all three layers. We selected checkpoints by the lowest inside-box validation MSE, which occurred at epoch 20 in all three runs.
 
-Figure~\ref{fig:sae-finetuning} shows the training and validation curves. Table~\ref{tab:mse_results} compares reconstruction error on held-out test images before and after fine-tuning
-
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{image/layer_validation_curves.png}
+    \caption{SAE training loss and validation reconstruction mean
+    squared error (MSE) inside and outside the face box.}
+    \label{fig:sae-finetuning}
+\end{figure}
 
 \begin{table}[H]
 \centering
@@ -271,20 +242,17 @@ up.0.0  & 7.401 \(\rightarrow\) 5.917 & 5.802 \(\rightarrow\) 5.511 \\
 \end{tabular}
 \end{table}
 
+We visualize each feature as an overlay, which consists of its activation map averaged across the images in a prompt group and drawn over a representative portrait, with red regions indicating stronger activation and blue regions indicating weaker activation. We compared these overlays for matched features before and after fine-tuning. For each feature, we measured the percentage of spatial area covered by its activations and compared the locations of its strongest activations across the pretrained and fine-tuned overlays.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.8\textwidth]{image/layer_validation_curves.png}
-    \caption{SAE training loss and validation reconstruction mean
-    squared error (MSE) inside and outside the face box.}
-    \label{fig:sae-finetuning}
+    \includegraphics[width=1\textwidth]{image/mid0_feature_4228_jet_overlay.png}
+    \caption{Example activation overlay for feature 4228 in
+    \texttt{mid.0}.}
+    \label{fig:example-overlay}
 \end{figure}
 
-We compared the spatial activation patterns of matched features before and after fine-tuning the SAE. For each feature, we examined where its strongest activations appeared in the overlays and measured the percentage of spatial area covered by its activations. The overlays allow a qualitative comparison of hotspot locations, while the area measurement summarizes the spatial extent of each feature. Fine-tuned overlays appeared more spatially concentrated, with hotspots in roughly the same locations as in the pretrained overlays.
-
-Table~\ref{tab:feature_areas_avg} shows that the mean activation area across the top 10 features decreased in all three layers. The largest absolute decrease occurred in \texttt{down.2.1}, where the mean fell from 28.00\% to 25.44\% (2.56 percentage points). The mean decreased by 0.59 percentage points in \texttt{mid.0} and by 0.26 percentage points in \texttt{up.0.0}. Individual features varied in their response. For example, feature 527 in \texttt{down.2.1} covered less area after fine-tuning, while feature 138 in the same layer covered slightly more.
-
-Appendix~\ref{app:supplemental-sae-figures} details the feature-level area measurements and shows paired pretrained and fine-tuned activation overlays for all three layers.
+Fine-tuned overlays appeared more spatially concentrated, with hotspots in roughly the same locations as in the pretrained overlays. As shown in Table~\ref{tab:feature_areas_avg}, the mean activation area across the top 10 features decreased in all three layers. The largest absolute decrease occurred in \texttt{down.2.1}, where the mean fell from 28.00\% to 25.44\% (2.56 percentage points), followed by 0.59 points in \texttt{mid.0} and 0.26 points in \texttt{up.0.0}. Individual features varied: feature 527 in \texttt{down.2.1} covered less area after fine-tuning, while feature 138 in the same layer covered slightly more. Appendix~\ref{app:supplemental-sae-figures} reports feature-level area measurements and paired pretrained/fine-tuned overlays for all three layers. 
 
 \begin{figure}[H]
     \centering
@@ -329,9 +297,9 @@ Appendix~\ref{app:supplemental-sae-figures} details the feature-level area measu
 \end{table}
 
 \subsection{Top Contrastive Features}
-The most contrastive SAE features showed different spatial patterns across the three U-Net layers. Features in \texttt{down.2.1} had the broadest spatial coverage, while features in \texttt{mid.0} and \texttt{up.0.0} showed more localized patterns.
+The most contrastive SAE features showed different spatial patterns across the three U-Net layers: features in \texttt{down.2.1} had the broadest coverage, while those in \texttt{mid.0} and \texttt{up.0.0} were more localized.
 
-Figure~\ref{fig:top3-contrastive-features} shows the three highest-ranked features in each layer. The left panels show the mean activation and its variability within each prompt group. The right panels show how each group's mean activation compares with the average of the other 11 group means. A positive contrast indicates that a feature activated more strongly on average for that prompt group. The appendix presents all ten selected features for each layer.
+Figure~\ref{fig:top3-contrastive-features} shows the three highest-ranked features per layer. The left panels show each feature's mean activation and variability within each prompt group; the right panels show each group's mean relative to the average of the other 11 groups, with a positive contrast indicating stronger average activation for that group. The appendix presents all ten selected features per layer.
 
 \begin{figure}[H]
     \centering
@@ -341,10 +309,7 @@ Figure~\ref{fig:top3-contrastive-features} shows the three highest-ranked featur
 \end{figure}
 
 
-
-To compare the spatial extent of these patterns, we examined the fraction of cells with positive standardized activation for the five highest-ranked features in each layer. In \texttt{down.2.1}, this fraction ranged from 28.7\% to 81.0\%. The corresponding ranges were 3.8\% to 8.5\% in \texttt{mid.0} and 6.9\% to 11.9\% in \texttt{up.0.0}. Thus, even the lowest coverage among the five selected \texttt{down.2.1} features exceeded the highest coverage observed in either of the other two layers.
-
-The activation overlays illustrate this difference (Figure~\ref{fig:rank1_most_contrastive_layer_comparison}). Above-average activations were spread across larger regions in \texttt{down.2.1}, whereas they occupied smaller regions in \texttt{mid.0} and \texttt{up.0.0}. This spatial concentration helped us identify candidate visual attributes for the intervention experiments, where we tested whether changing a feature's activation also changed the corresponding attribute in the generated portrait.
+To compare spatial area, we measured the fraction of cells with positive standardized activation for the five highest-ranked features per layer. This fraction ranged from 28.7\% to 81.0\% in \texttt{down.2.1}, 3.8\% to 8.5\% in \texttt{mid.0}, and 6.9\% to 11.9\% in \texttt{up.0.0}. Even the lowest coverage area among the \texttt{down.2.1} features exceeded the highest coverage area in either of the other two layers, as the activation overlays illustrate (Fig.~\ref{fig:rank1_most_contrastive_layer_comparison}).
 
  \begin{table}[htbp]
 \centering
@@ -371,7 +336,7 @@ up.0.0   & 11.9\% &  8.6\% &  8.1\% &  7.0\% &  6.9\% \\
     \centering
     \includegraphics[width=1 \textwidth]{image/rank1_most_contrastive_layer_comparison.png}
     \caption{Most contrastive SAE Feature activation overlay area comparison for all layers.}
-    \label{fig:image/rank1_most_contrastive_layer_comparison}
+    \label{fig:rank1_most_contrastive_layer_comparison}
 \end{figure}
 
 
