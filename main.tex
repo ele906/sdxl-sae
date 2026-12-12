@@ -56,7 +56,7 @@ regulated animal subjects research.
 
 \vspace{2.5em}
 \noindent
-\rule{3in}{0.4pt}\\
+
 Eleanor Liu
 \newpage
 
@@ -126,7 +126,7 @@ Diffusion models can amplify demographic biases, which may then propagate to dow
 
 
 \paragraph{Sparse Autoencoders.}
-A sparse autoencoder (SAE) reconstructs model activations from a small subset of learned features: the encoder assigns each feature an activation value, and the decoder approximates the original activation vector as a weighted sum of feature directions, scaled by their activation values. A Top-$k$ SAE enforces sparsity by retaining only the $k$ largest encoder activations for each input~\cite{gao2025scaling}.
+A SAE reconstructs model activations from a small subset of learned features: the encoder assigns each feature an activation value, and the decoder approximates the original activation vector as a weighted sum of feature directions, scaled by their activation values. A Top-$k$ SAE enforces sparsity by retaining only the $k$ largest encoder activations for each input~\cite{gao2025scaling}.
 
 When an SAE is applied to a U-Net block, it encodes the activation vector at each spatial location. Plotting a single feature's activation across those locations reveals which regions of the image are associated with that feature. Such an activation map may suggest that a feature corresponds to a visible attribute, such as facial hair. To test whether the feature actually influences that attribute, we apply the feature-intervention method of Surkov et al.~\cite{surkov2025onestep}: we increase or decrease the feature's activation, apply the resulting change along its decoder direction, and observe how the generated image changes.
 
@@ -142,36 +142,6 @@ When an SAE is applied to a U-Net block, it encodes the activation vector at eac
 \paragraph{Sparse Autoencoders for Diffusion Model Interpretability.} 
 SAEs can be used to interpret and unpack diffusion models~\cite{surkov2024unpackingsdxlturbointerpreting}. Prior work trained SAEs on the residual updates of transformer blocks in the SDXL Turbo U-Net, and found that intervening on individual SAE features could produce targeted image edits~\cite{surkov2025onestep}. SAEs have also been used on text-encoder representations to identify and suppress directions associated with occupational gender stereotypes~\cite{wu2025gender}; our work instead targets features in the image-generation U-Net. Building on this intervention method, we select SAE features that activate more strongly for particular demographic prompt groups and test whether changing their activations alters the visual attributes associated with them.
 
-
-
-% ---------- METHOD ----------
-% - what model we use: sdxl Turbo + architecture
-% - sae model + architecture
-% - dataset
-\section{Method}
-\subsection{SDXL Turbo}
-Latent diffusion models perform denoising in a compressed image representation and use cross-attention to condition generation on text~\cite{rombach2022latent}. SDXL Turbo uses a U-Net architecture that progressively downsamples an image and then progressively upsamples it, and is able to generate an image in a single denoising step (Fig.~\ref{fig:sdxl_unet_arch}). We adopt this single-step setting so that changes in the output can be attributed to our interventions in the denoising U-Net rather than to later steps. 
-
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.5\textwidth]{image/sdxl_unet_arch.png} 
-    \caption{Overview of the SDXL Turbo Architecture \cite{surkov2025onestep}.}
-    \label{fig:sdxl_unet_arch}
-\end{figure}
-
-We intervene on three layers, one per stage of the U-Net: \texttt{down.2.1} for the early downsampling stage, \texttt{mid.0} for the bottleneck, and \texttt{up.0.0} for the late upsampling stage. Different U-Net stages tend to encode different features~\cite{tinaz2025emergence}: early stages control image composition, middle stages finalize composition while remaining responsive to stylistic edits, and late stages affect mainly textural detail.
-
-We build on the \texttt{sdxl-unbox} implementation of Surkov et al.~\cite{surkov2025onestep}, fine-tuning separate SAEs on activations from these three layers. To find features that respond differently across demographic groups, we generate portraits from a fixed prompt template, "a picture of a {race} {gender} person," substituting each race and gender term, and compare feature activations across the resulting prompt groups. We then intervene on individual features while holding the prompt and random seed fixed. This lets us test whether a feature associated with a demographic prompt group consistently affects a visible attribute such as facial hair, and whether that effect persists across prompts and seeds.
-
-
-\subsection{Fine-Tuning the Pretrained SAEs} 
-We fine-tuned the pretrained sparse autoencoders (SAEs) for three SDXL Turbo layers: \texttt{down.2.1}, \texttt{mid.0}, and \texttt{up.0.0}. The diffusion model remained frozen; only the SAE weights were updated. For each training image, we restricted training to activation vectors from grid cells whose centers fell inside the human-face bounding box, obtained from Concept2Concept's Florence-2 object detections~\cite{magid2025askgetinvestigatingconcept}. Each SAE was fine-tuned for 20 epochs with Adam at a learning rate of $10^{-6}$, using the reconstruction loss plus the AuxK auxiliary loss~\cite{gao2025scaling}, which trains the top-$k_{\mathrm{aux}}$ inactive latents to reconstruct the residual left by the main SAE reconstruction.
-
-\subsection{Dataset}
-We generated 1,200 portraits using 12 prompt groups, with 100 images per group. We crossed six demographic descriptors (\texttt{black}, \texttt{white}, \texttt{hispanic}, \texttt{indian}, \texttt{east asian}, and \texttt{middle eastern}) with two gender terms (\texttt{man} and \texttt{woman}), using the prompt template \texttt{a picture of a \{race\} \{gender\} person}, and labeled each image with the prompt group it was generated from.
-
-We generated $512 \times 512$ images with the SDXL Turbo checkpoint~\cite{sauer2024distillation} using a Diffusers-based pipeline~\cite{von_platen_diffusers_2026}, with one denoising step, a guidance scale of $0$, and a distinct random seed for each image.
 
 \section{Feature Attenuation and Evaluation}
 % attenuation in seperate section
@@ -212,22 +182,50 @@ of pixels assigned to the corresponding class divided by the number
 of pixels in a defined reference region. We then compared coverage
 between portraits generated with the same prompt and seed.
 
+% ---------- Implementation Details ----------
+% - what model we use: sdxl Turbo + architecture
+% - sae model + architecture
+% - dataset
+\section{Implementation Details}
+\subsection{SDXL Turbo}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{image/sdxl_unet_arch.png} 
+    \caption{SDXL Turbo's denoising U-Net. In a single denoising step, the latent representation passes through the downsampling path on the left, the middle block at the bottom, and the upsampling path on the right. Reproduced from Fig.~10 of Surkov et al.~\cite{surkov2025onestep}.}
+    \label{fig:sdxl_unet_arch}
+\end{figure}
+
+Latent diffusion models perform denoising in a compressed image representation and use cross-attention to condition generation on text~\cite{rombach2022latent}. SDXL Turbo uses a U-Net architecture that progressively downsamples an image and then progressively upsamples it, and is able to generate an image in a single denoising step (Fig.~\ref{fig:sdxl_unet_arch}). We adopt this single-step setting so that changes in the output can be attributed to our interventions in the denoising U-Net rather than to later steps. 
+
+We intervene on three layers, one per stage of the U-Net: \texttt{down.2.1} for the early downsampling stage, \texttt{mid.0} for the bottleneck, and \texttt{up.0.0} for the late upsampling stage. Different U-Net stages tend to encode different features~\cite{tinaz2025emergence}: early stages control image composition, middle stages finalize composition while remaining responsive to stylistic edits, and late stages affect mainly textural detail.
+
+We build on the \texttt{sdxl-unbox} implementation of Surkov et al.~\cite{surkov2025onestep}, fine-tuning separate SAEs on activations from these three layers. To find features that respond differently across demographic groups, we generate portraits from a fixed prompt template, "a picture of a {race} {gender} person," substituting each race and gender term, and compare feature activations across the resulting prompt groups. We then intervene on individual features while holding the prompt and random seed fixed. This lets us test whether a feature associated with a demographic prompt group consistently affects a visible attribute such as facial hair, and whether that effect persists across prompts and seeds.
+
+
+\subsection{Fine-Tuning the Pretrained SAEs} 
+We fine-tuned the pretrained SAEs for three SDXL Turbo layers: \texttt{down.2.1}, \texttt{mid.0}, and \texttt{up.0.0}. The diffusion model remained frozen; only the SAE weights were updated. For each training image, we restricted training to activation vectors from grid cells whose centers fell inside the human-face bounding box, obtained from Concept2Concept's Florence-2 object detections~\cite{magid2025askgetinvestigatingconcept}. Each SAE was fine-tuned for 20 epochs with Adam at a learning rate of $10^{-6}$, using the reconstruction loss plus the AuxK auxiliary loss~\cite{gao2025scaling}, which trains the top-$k_{\mathrm{aux}}$ inactive latents to reconstruct the residual left by the main SAE reconstruction.
+
+\subsection{Dataset}
+We generated 1,200 portraits using 12 prompt groups, with 100 images per group. We crossed six demographic descriptors \texttt{black}, \texttt{white}, \texttt{hispanic}, \texttt{indian}, \texttt{east asian}, and \texttt{middle eastern} with two gender terms \texttt{man} and \texttt{woman}, using the prompt template \texttt{"a picture of a \{race\} \{gender\} person"}.
+
+We generated $512 \times 512$ images with the SDXL Turbo checkpoint~\cite{sauer2024distillation} using a Diffusers-based pipeline~\cite{von_platen_diffusers_2026}, with one denoising step, a guidance scale of $0$, and a distinct random seed for each image.
 
 \section{Results}
 \subsection{Fine Tuning Results}
-Fine-tuning on activation vectors inside the face box improved reconstruction on held-out images in all three layers (Table~\ref{tab:mse_results}). Relative to the pretrained SAEs, inside-box MSE decreased by $28.3\%$ for \texttt{down.2.1}, $8.4\%$ for \texttt{mid.0}, and $20.1\%$ for \texttt{up.0.0}. Outside-box MSE also decreased in all three layers, with smaller relative reductions of $17.1\%$, $2.8\%$, and $5.0\%$, respectively. Figure~\ref{fig:sae-finetuning} shows the training loss and validation reconstruction MSE over 20 epochs. Validation MSE fell in both regions at all three layers. We selected checkpoints by the lowest inside-box validation MSE, which occurred at epoch 20 in all three runs.
+Fine-tuning on activation vectors inside the face box improved reconstruction on held-out images in all three layers (Table~\ref{tab:mse_results}). Relative to the pretrained SAEs, MSE inside the face box decreased by $28.3\%$ for \texttt{down.2.1}, $8.4\%$ for \texttt{mid.0}, and $20.1\%$ for \texttt{up.0.0}. MSE outside the face box also decreased in all three layers, with smaller reductions of $17.1\%$, $2.8\%$, and $5.0\%$, respectively. Figure~\ref{fig:sae-finetuning} shows the training loss and validation reconstruction MSE over 20 epochs. Validation MSE fell in both regions at all three layers. We selected checkpoints by the lowest inside-box validation MSE, which occurred at epoch 20 in all three runs.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.8\textwidth]{image/layer_validation_curves.png}
-    \caption{SAE training loss and validation reconstruction mean
-    squared error (MSE) inside and outside the face box.}
+    \caption{Fine-tuning on face-region activations reduced validation reconstruction MSE in all three layers, with larger relative reductions inside the face box than outside it. The left column shows training loss, and the right column shows validation MSE inside and outside the face box.}
     \label{fig:sae-finetuning}
 \end{figure}
 
 \begin{table}[H]
 \centering
-\caption{Reconstruction MSE on test images before and after fine-tuning.}
+\caption{Activation reconstruction MSE on held-out test images before
+and after fine-tuning on face-region activations. MSE decreased in all
+three layers both inside and outside the face bounding box.}
 \label{tab:mse_results}
 \begin{tabular}{lccc}
 \toprule
@@ -245,26 +243,17 @@ We visualize each feature as an overlay, which consists of its activation map av
 \begin{figure}[H]
     \centering
     \includegraphics[width=1\textwidth]{image/mid0_feature_4228_jet_overlay.png}
-    \caption{Example activation overlay for feature 4228 in
-    \texttt{mid.0}.}
+    \caption{Feature 4228 in \texttt{mid.0} activates most strongly around the mouth and chin in portraits generated from prompts for Middle Eastern and Indian men. The overlays show mean activation maps for 12 prompt groups, with men in the top row, women in the bottom row, and demographic categories across columns. All panels share the same color scale, with warmer colors indicating stronger activation.}
     \label{fig:example-overlay}
 \end{figure}
 
 Fine-tuned overlays appeared more spatially concentrated, with hotspots in roughly the same locations as in the pretrained overlays. As shown in Table~\ref{tab:feature_areas_avg}, the mean activation area across the top 10 features decreased in all three layers. The largest absolute decrease occurred in \texttt{down.2.1}, where the mean fell from 28.00\% to 25.44\% (2.56 percentage points), followed by 0.59 points in \texttt{mid.0} and 0.26 points in \texttt{up.0.0}. Individual features varied: feature 527 in \texttt{down.2.1} covered less area after fine-tuning, while feature 138 in the same layer covered slightly more. Appendix~\ref{app:supplemental-sae-figures} reports feature-level area measurements and paired pretrained/fine-tuned overlays for all three layers. 
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=1 \textwidth]{image/overlay_area_top3.png}
-    \caption{Mean activation of feature 4228 in
-    \texttt{mid.0}, overlaid on category-average portraits for all 12 prompt groups.}
-    \label{fig:sae_finetuning_top3features_graph}
-\end{figure}
-
 
 \begin{table}[H]
 \centering
 % This forces the caption to be centered and limits its width
-\caption{\parbox{0.8\textwidth}{\centering Feature area percentages and top-10 averages across SAE layers.}}
+\caption{\centering Feature area percentages for the top 10 features before and after fine-tuning across three SAE layers. Mean activation area decreased in all three layers, indicating that fine-tuned features are more spatially localized.}
 \label{tab:feature_areas_avg}
 \small % Makes the table font slightly smaller to give it more breathing room
 \renewcommand{\arraystretch}{1.2} 
@@ -302,19 +291,19 @@ Figure~\ref{fig:top3-contrastive-features} shows the three highest-ranked featur
 \begin{figure}[H]
     \centering
     \includegraphics[width=1 \textwidth]{image/top3_contrastive_features_2x2_larger_axis_text.png}
-    \caption{Top three SAE features by peak raw mean contrast in layers down.2.1, mid.0, and up.0.0.}
+    \caption{The three SAE features with the strongest activation contrasts across demographic prompt groups in each of \texttt{down.2.1}, \texttt{mid.0}, and \texttt{up.0.0}. Features are ranked within each layer by peak raw mean contrast.}
     \label{fig:top3-contrastive-features}
 \end{figure}
 
 
-To compare spatial area, we measured the fraction of cells with positive standardized activation for the five highest-ranked features per layer. This fraction ranged from 28.7\% to 81.0\% in \texttt{down.2.1}, 3.8\% to 8.5\% in \texttt{mid.0}, and 6.9\% to 11.9\% in \texttt{up.0.0}. Even the lowest coverage area among the \texttt{down.2.1} features exceeded the highest coverage area in either of the other two layers, as the activation overlays illustrate (Fig.~\ref{fig:rank1_most_contrastive_layer_comparison}).
+To compare spatial coverage across layers, we computed the percentage of spatial cells with standardized activation greater than zero for each of the five highest-ranked features in each layer. Coverage ranged from 28.7\% to 81.0\% in \texttt{down.2.1}, from 3.8\% to 8.5\% in \texttt{mid.0}, and from 6.9\% to 11.9\% in \texttt{up.0.0}. Even the lowest coverage among the five \texttt{down.2.1} features exceeded the highest coverage among the five features in either of the other layers. Table 3 reports spatial coverage for the five highest-ranked features in each layer, and Figure~\ref{fig:rank1_most_contrastive_layer_comparison} illustrates the difference in coverage for the top-ranked feature in each layer.
 
  \begin{table}[htbp]
 \centering
 \begin{threeparttable}
-\caption{Area of Top 5 SAE features discovered per layer.} 
+\caption{ \centering Activation area of the five highest-ranked contrastive SAE features in each layer. At every rank, features in \texttt{down.2.1} activate over a larger fraction of spatial cells (28.7--81.0\%) than features in \texttt{mid.0} (3.8--8.5\%) or \texttt{up.0.0} (6.9--11.9\%).} 
 \label{tab:topk_results}
-\begin{tabular}{l r r r r r}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
 \toprule
 Layer & Rank 1 & Rank 2 & Rank 3 & Rank 4 & Rank 5 \\
 \midrule
@@ -322,46 +311,42 @@ down.2.1 & 81.0\% & 50.7\% & 31.5\% & 31.0\% & 28.7\% \\
 mid.0    &  8.5\% &  6.7\% &  5.7\% &  5.7\% &  3.8\% \\
 up.0.0   & 11.9\% &  8.6\% &  8.1\% &  7.0\% &  6.9\% \\
 \bottomrule
-\end{tabular}
-\begin{tablenotes}
-\small
-\item \textit{Note:} Area is measured as the fraction of SAE cells with $z_f > 0$, regardless of activation magnitude. 
-\end{tablenotes}
+\end{tabular*}
 \end{threeparttable}
 \end{table}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=1 \textwidth]{image/rank1_most_contrastive_layer_comparison.png}
-    \caption{Most contrastive SAE Feature activation overlay area comparison for all layers.}
+    \caption{Activation overlays for the most contrastive SAE feature in each of the three examined layers. In \texttt{down.2.1}, activation spreads across most of the image. In \texttt{mid.0} and \texttt{up.0.0}, activation is concentrated in smaller regions.}
     \label{fig:rank1_most_contrastive_layer_comparison}
 \end{figure}
 
 
 \subsection{Choosing the Intervention Range}
-Strong attenuations sometimes distorted the face until it lost recognizable structure. We therefore checked whether the portrait remained visually coherent when interpreting changes in the target attribute. As shown in Figure~\ref{fig:hist_138}, the signed coefficients of feature 138 in \texttt{down.2.1} span a wide range. Pushing activations to extreme positive or negative values causes the generated images to break down, with severe artifacts appearing at large negative SAE multipliers (Fig.~\ref{fig:sweep_138}). 
+Strong attenuations sometimes distorted the face until it lost recognizable structure. We therefore checked whether the portrait remained visually coherent when interpreting changes in the target attribute. As shown in Figure~\ref{fig:hist_138}, the signed coefficients of feature 138 in \texttt{down.2.1} span a wide range. Pushing activations to extreme positive or negative values causes the generated images to break down, and no longer contain a face (Fig.~\ref{fig:sweep_138}). 
 
-This aligns with Cassano et al.~\cite{cassano2026look}, who note that such breakdowns occur when intervened activations fall outside the model's training distribution; rather than a cleanly edited face, the model produces out-of-distribution textures, such as the metallic or abstract patterns in the sweep. Intervention magnitude must therefore be bounded to preserve image integrity, and we limit attenuation constants to $\pm 7$ in this paper.
+This aligns with Cassano et al.~\cite{cassano2026look}, who note that such breakdowns occur when intervened activations fall outside the model's training distribution. Instead of a face, the model produces out-of-distribution textures, such as the metallic or abstract patterns in the sweep. Intervention magnitude must therefore be bounded to preserve image integrity, and we limit attenuation constants to $\pm 7$ in this paper.
 
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.7\textwidth]{image/down21_feature_138_signed_coefficient_histogram.png}
-    \caption{Distribution of feature activations at active positions for Feature 138 (down.2.1.)}
+    \caption{Distribution of feature activations at active positions for Feature 138 (down.2.1.). Large positive or negative multipliers $\alpha$ can push the edited coefficients beyond the range observed when generating the original portrait. At large $|\alpha|$, the edited portrait shows severe visual artifacts (Fig.~\ref{fig:sweep_138}).}
     \label{fig:hist_138}
 \end{figure}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.7\textwidth]{image/down21_feature_138_seed008_sweep.png}
-    \caption{Generation sweep for feature 138 (\texttt{down.2.1}) across intervention strengths $\alpha$.}
+    \caption{Generation sweep for feature 138 (\texttt{down.2.1}) across intervention strengths $\alpha$. The face remains recognizable at $\alpha=0$, $+5$, and $+10$, while the appearance of the head covering changes. At large positive and negative multipliers, the generated images no longer contain a face.}
     \label{fig:sweep_138}
 \end{figure}
 
 
 \subsection{Case Studies of Three Features in \texttt{mid.0}}
 
-We examine three interpretable features in \texttt{mid.0}: feature 4228 highlights facial hair, feature 2023 highlights head coverings, and feature 5094 highlights the forehead. We selected 4228 and 1650 to study how attributes associated with particular demographic groups respond to intervention, and included 2023 as an exploratory case focused on a facial region but did not appear to be racially correlated. The appendix presents the remaining seven \texttt{mid.0} features and all ten selected features from the other two layers.
+We focus on three interpretable features in \texttt{mid.0}: feature 4228 highlights facial hair, feature 2023 highlights head coverings, and feature 5094 highlights the forehead. We selected features 4228 and 5094 to examine how features associated with particular demographic groups respond to intervention. We included feature 2023 as an exploratory case because it highlights a recognizable attribute but showed no clear association with race. The appendix presents the remaining seven \texttt{mid.0} features and all ten selected features from each of the other two layers.
 
 \subsubsection{\texttt{mid.0} Feature 4228: Beard}
 
@@ -369,39 +354,99 @@ We examine three interpretable features in \texttt{mid.0}: feature 4228 highligh
     \centering
     \includegraphics[width=\linewidth]
         {image/mid0_feature_4228_seed161_3.png}
-    \caption{Intervention on SAE feature
-    4228 in \texttt{mid.0}.}
+    \caption{Scaling SAE feature 4228 in \texttt{mid.0} changes the extent and appearance of facial hair in three example portraits. Each row shows $\alpha=-7, 0, 1,$ and $7$, with $\alpha=1$ as the unedited baseline. At $\alpha=+7$, facial hair became more prominent for all three demographic groups. The corresponding beard segmentation masks generally cover larger areas. At $\alpha=0$ and $\alpha=-7$, less facial hair was visible, with the corresponding segmentation masks covering less area.}
     \label{fig:mid0-feature-4228-analysis}
 \end{figure}
 
 
 Amplification at $\alpha=+7$ made facial hair more prominent in all three examples: the beard extended farther below the chin in the Middle Eastern men and Indian men portraits, and facial hair around the mouth and chin appeared fuller in the Hispanic men portrait. The segmented beard masks generally covered larger regions in the amplified portraits, consistent with these visible changes.
 
-Setting $\alpha=0$ did not remove facial hair from any portrait; all three retained visible facial hair. At $\alpha=-7$, the clearest reduction occurred in the Indian men portrait, where the fuller beard gave way to a mustache and some hair along the jaw; the other two portraits retained visible facial hair over a smaller area. These examples suggest that feature 4228 influences the extent and appearance of facial hair.
+Setting $\alpha=0$ did not remove facial hair from any portrait; all three retained visible facial hair. At $\alpha=-7$, the clearest reduction occurred in the Indian men portrait, where the fuller beard gave way to a mustache and some hair along the jaw; the other two portraits retained visible facial hair over a smaller area. 
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]
+        {image/mid.0_feature_4228_average_face_feature_segmentation_8x6.png}
+    \caption{Pixel-wise mean portraits with averaged beard segmentation masks overlaid in purple at different scaling values $\alpha$ for feature 4228 in \texttt{mid.0}. At $\alpha=7$, the masks expand most visibly for the Middle Eastern and Indian men prompt groups. Beard masks remain visible at $\alpha=0$.} \label{fig:mid0-feature-4228-average}
+\end{figure}
+
+Across the whole dataset, the clearest changes in beard coverage occurred for Middle Eastern and Indian men (Figs.~\ref{fig:mid0-feature-4228-average} and~\ref{fig:mid0-feature-4228-dose-response}). Although facial hair appeared fuller in the individual Hispanic portrait at $\alpha=7$, the Hispanic men prompt group showed a much smaller overall change in measured beard area. Together, these results suggest that feature 4228 influences how much of the face is covered by facial hair, with the strength of the effect varying across prompt groups.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]
+        {image/mid0_feature_4228_dose_response.png}
+    \caption{Change in the percentage of the parsed face area labeled as beard when feature 4228 in \texttt{mid.0} is scaled by $\alpha$. Changes are reported in percentage points relative to $\alpha=1$. The prompt groups for Middle Eastern and Indian men show the largest increases at $\alpha=7$ and the most pronounced decreases at $\alpha=-7$. Changes remain near zero across the prompt groups for women.}
+    \label{fig:mid0-feature-4228-dose-response}
+\end{figure}
+
 
 \subsubsection{\texttt{mid.0} Feature 2023: Head Covering}
 \begin{figure}[H]
     \centering
     \includegraphics[width=\linewidth]
         {image/mid0_feature_2023_seed113_triptychs.png}
-    \caption{Intervention on SAE feature
-    2023 in \texttt{mid.0}.}
+    \caption{Intervention on SAE feature 2023 in \texttt{mid.0}. Scaling the feature changes how head coverings sit around the forehead. In the examples shown, the edge of the covering shifts, changing how much of the forehead is visible while the covering remains in place.}
     \label{fig:mid0-feature-2023-analysis}
 \end{figure}
 
 At the baseline ($\alpha=1$), feature 2023 activates in a localized band at the upper forehead, where the head covering meets the skin. Across the four portraits, varying the multiplier shifted this boundary without removing the covering. At $\alpha=+7$, the head covering moved lower over the forehead, and the feature's activation map expanded. The folds along the front edge became heavily textured in the Middle Eastern men portrait, while the other portraits showed irregular forehead patterns. At $\alpha=-7$, the covering moved higher, exposing more forehead, and the boundary appeared slightly smoother. Although setting $\alpha=0$ fully removed the feature's activation, the headwear remained visually unchanged, indicating the feature's activation is not required to generate the garment itself. In these examples, amplifying or reversing feature 2023 shifted the boundary between the forehead and the headwear, altering the visual extent of the covering.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]
+        {image/mid.0_feature_2023_average_face_feature_segmentation_8x6.png}
+    \caption{Pixel-wise mean portraits with averaged forehead and headwear segmentation masks overlaid in green and orange at different scaling values $\alpha$ for feature 2023 in \texttt{mid.0}. Headwear remains visible across all four multipliers in the average portraits for the Middle Eastern and Indian prompt groups.}
+    \label{fig:mid0-feature-2023-average}
+\end{figure}
+
+We segmented both headwear and visible forehead because a shift in the edge of a head covering can expose more forehead while leaving the covering visible. Headwear persisted across intervention strengths in the average portraits for the Middle Eastern and Indian prompt groups (Fig.~\ref{fig:mid0-feature-2023-average}). At $\alpha=7$, measured forehead area increased and headwear area decreased for Indian women, while both increased slightly for Middle Eastern women (Figs.~\ref{fig:mid0-feature-2023-headwear-dose-response} and~\ref{fig:mid0-feature-2023-forehead-dose-response}). The dose-response plots quantify changes in area, while the individual examples show where the edge of the covering shifted.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]
+        {image/mid0_feature_2023_headwear_dose_response.png}
+    \caption{Change in segmented headwear area after scaling feature 2023 in \texttt{mid.0}, measured in percentage points of the full image relative to $\alpha=1$. At $\alpha=7$, headwear area increases at the group level for Middle Eastern women and decreases for Indian women.}
+    \label{fig:mid0-feature-2023-headwear-dose-response}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]
+        {image/mid0_feature_2023_forehead_dose_response.png}
+    \caption{Change in segmented forehead area after scaling feature 2023 in \texttt{mid.0}, measured in percentage points of the full image relative to $\alpha=1$. At $\alpha=7$, group-level forehead area increases for Middle Eastern and Indian women, while it decreases for Middle Eastern men.}
+    \label{fig:mid0-feature-2023-forehead-dose-response}
+\end{figure}
 
 \subsubsection{\texttt{mid.0} Feature 5094: Forehead}
 \begin{figure}[H]
     \centering
     \includegraphics[width=\linewidth]
         {image/mid0_feature_5094_seed106_triptychs.png}
-    \caption{Intervention on SAE feature
-    5094 in \texttt{mid.0}.}
+    \caption{Intervention on SAE feature 5094 in \texttt{mid.0}. Scaling the feature changes the hairline in individual portraits. At $\alpha=7$, a lock of hair moves closer to the face in the portrait generated from the White woman prompt, narrowing the visible forehead on one side.}
     \label{fig:mid0-feature-5094-analysis}
 \end{figure}
 
-At the baseline ($\alpha=1$), feature 5094 activates over the forehead and extends into the hairline in all three portraits. At $\alpha=+7$, a lock of hair moves closer to the face in the White women portrait, narrowing the visible forehead on that side. In contrast, at $\alpha=-7$, this lock of hair lifts upward, widening the visible forehead. In the Middle Eastern women example, the boundary of the head covering changes, while the Hispanic women example shows a small shift in the hairline. Because the forehead remains visible at every multiplier, the intervention appears to shift the hairline rather than remove the attribute itself. Although this feature does not appear to be race related, it remains interpretable: these examples suggest it influences the boundary of the hairline.
+At the baseline ($\alpha=1$), feature 5094 activates over the forehead and extends into the hairline in all three portraits. At $\alpha=+7$, a lock of hair moves closer to the face in the White women portrait, narrowing the visible forehead on that side. In contrast, at $\alpha=-7$, this lock of hair lifts upward, widening the visible forehead. In the Middle Eastern women example, the boundary of the head covering changes, while the Hispanic women example shows a small shift in the hairline. Because the forehead remains visible at every multiplier, the intervention appears to shift the hairline rather than remove the attribute itself. 
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]
+        {image/mid.0_feature_5094_average_face_feature_segmentation_8x6.png}
+    \caption{Pixel-wise mean portraits with averaged forehead segmentation masks in green at different scaling values $\alpha$ for feature 5094 in \texttt{mid.0}. Within each prompt group, the forehead overlays remain similar in size and location across the four multipliers.}
+    \label{fig:mid0-feature-5094-average}
+\end{figure}
+
+Across the 12 prompt groups, the average forehead masks remained similar across intervention strengths (Fig.~\ref{fig:mid0-feature-5094-average}). The dose-response curves also stayed close to zero at the group level, although individual portraits showed both increases and decreases in measured forehead area (Fig.~\ref{fig:mid0-feature-5094-dose-response}). These results suggest that scaling feature 5094 does not consistently increase or decrease the amount of visible forehead. 
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]
+        {image/mid0_feature_5094_dose_response.png}
+    \caption{Change in segmented forehead area after scaling feature 5094 in \texttt{mid.0}, measured in percentage points of the full image relative to the unedited baseline ($\alpha=1$). Most changes stayed near zero, while individual changes varied most across portraits generated from prompts for White and Middle Eastern women, especially at $\alpha=-7$ and $\alpha=7$.}
+    \label{fig:mid0-feature-5094-dose-response}
+\end{figure}
+
 
 \section{Discussion}
 \subsection{Limitations}
@@ -433,6 +478,219 @@ Our dataset uses a single prompt template for single-person portraits, leaving o
 \bibliography{references}
 
 
+% ---------- APPENDIX ----------
+\newpage
+\appendix
+
+\section{Supplemental SAE Results}
+\label{app:supplemental-sae-figures}
+\begin{table}[H]
+\centering
+% This forces the caption to be centered and limits its width
+\caption{\parbox{0.8\textwidth}{\centering Feature area percentages and top-10 averages across SAE layers.}}
+\label{tab:sae_finetune_areas_table}
+\small % Makes the table font slightly smaller to give it more breathing room
+\renewcommand{\arraystretch}{1.2} 
+\begin{tabular}{l l r r r}
+\toprule
+\textbf{Layer} & \textbf{Feature} & \textbf{Pretrained} & \textbf{Fine-tuned} & \textbf{Relative Change} \\
+ & & \textbf{Area (\%)} & \textbf{Area (\%)} & \textbf{(\%)} \\
+\midrule
+\multirow{11}{*}{down.2.1} 
+ & Rank 1: 138 & 20.05 & 20.38 & +1.6 \\
+ & Rank 2: 527 & 28.22 & 26.43 & -6.3 \\
+ & Rank 3: 1759 & 16.60 & 16.54 & -0.4 \\
+ & Rank 4: 3725 & 25.20 & 18.49 & -26.6 \\
+ & Rank 5: 1050 & 37.53 & 31.74 & -15.4 \\
+ & Rank 6: 3722 & 51.89 & 55.66 & +7.3 \\
+ & Rank 7: 2707 & 35.68 & 36.95 & +3.6 \\
+ & Rank 8: 2527 & 17.09 & 11.95 & -30.1 \\
+ & Rank 9: 3459 & 26.69 & 22.88 & -14.3 \\
+ & Rank 10: 452 & 20.96 & 23.34 & +11.3 \\
+ & \textit{Average (Top 10 Features)} & \textit{28.00} & \textit{25.44} & \textit{-7.0} \\
+\midrule
+\multirow{11}{*}{mid.0} 
+ & Rank 1: 4228 & 15.79 & 15.53 & -1.6 \\
+ & Rank 2: 1650 & 14.36 & 14.19 & -1.1 \\
+ & Rank 3: 4554 & 51.66 & 50.29 & -2.6 \\
+ & Rank 4: 4586 & 13.54 & 11.43 & -15.6 \\
+ & Rank 5: 5094 &  8.30 &  8.43 & +1.6 \\
+ & Rank 6: 1074 & 13.51 & 14.68 & +8.7 \\
+ & Rank 7: 2023 & 20.77 & 19.89 & -4.2 \\
+ & Rank 8: 4338 & 21.91 & 20.70 & -5.5 \\
+ & Rank 9: 2361 & 19.86 & 19.14 & -3.6 \\
+ & Rank 10: 509 & 24.58 & 24.15 & -1.7 \\
+ & \textit{Average (Top 10 Features)} & \textit{20.43} & \textit{19.84} & \textit{-2.6} \\
+\midrule
+\multirow{11}{*}{up.0.0} 
+ & Rank 1: 1088 & 5.53 & 5.27 & -4.7 \\
+ & Rank 2: 4099 & 5.92 & 5.27 & -11.0 \\
+ & Rank 3: 55 & 3.03 & 2.93 & -3.2 \\
+ & Rank 4: 2261 & 4.62 & 4.56 & -1.4 \\
+ & Rank 5: 4303 & 3.65 & 3.61 & -0.9 \\
+ & Rank 6: 4063 & 4.36 & 4.04 & -7.5 \\
+ & Rank 7: 3742 & 3.29 & 3.55 & +7.9 \\
+ & Rank 8: 3103 & 9.15 & 7.85 & -14.2 \\
+ & Rank 9: 93 & 2.28 & 2.18 & -4.3 \\
+ & Rank 10: 2835 & 3.71 & 3.65 & -1.8 \\
+ & \textit{Average (Top 10 Features)} & \textit{4.55} & \textit{4.29} & \textit{-4.1} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1 \textwidth]{image/overlay_area_all_layers.png}
+    \caption{Pre-Trained versus Fine Tuned SAE: Top 10 Feature area percentages for layer down.2.1}
+    \label{tab:sae_finetune_areas_graph}
+\end{figure}
+
+
+% ---------- down.2.1 ----------
+\subsection{\texttt{down.2.1} Activation Overlays}
+\begin{center}
+    \includegraphics[page=1, width=\linewidth,
+        height=1\textheight, keepaspectratio]
+        {pdf/top_contrastive_features.pdf}
+\end{center}
+
+\includepdf[pages=1, scale=0.9, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_PRETRAINED_down_2_1.pdf}
+\includepdf[pages=1, scale=0.9, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_FINETUNED_down_2_1.pdf}
+\includepdf[pages=2, scale=0.9, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_PRETRAINED_down_2_1.pdf}
+\includepdf[pages=2, scale=0.9, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_FINETUNED_down_2_1.pdf}
+
+% ---------- mid.0 ----------
+\clearpage
+\subsection{\texttt{mid.0} Activation Overlays}
+\begin{center}
+    \includegraphics[page=3, width=\linewidth,
+        height=1\textheight, keepaspectratio]
+        {pdf/top_contrastive_features.pdf}
+\end{center}
+
+\includepdf[pages=1, scale=0.9, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_PRETRAINED_mid_0.pdf}
+\includepdf[pages=1, scale=0.9, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_FINETUNED_mid_0.pdf}
+\includepdf[pages=2, scale=0.9, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_PRETRAINED_mid_0.pdf}
+\includepdf[pages=2, scale=0.9, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_FINETUNED_mid_0.pdf}
+
+% ---------- up.0.0 ----------
+\clearpage
+\subsection{\texttt{up.0.0} Activation Overlays}
+\begin{center}
+    \includegraphics[page=2, width=\linewidth,
+        height=1\textheight, keepaspectratio]
+        {pdf/top_contrastive_features.pdf}
+\end{center}
+
+\includepdf[pages=1, scale=0.9, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_PRETRAINED_up_0_0.pdf}
+\includepdf[pages=1, scale=0.9, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_FINETUNED_up_0_0.pdf}
+
+\includepdf[pages=2, scale=0.9, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_PRETRAINED_up_0_0.pdf}
+\includepdf[pages=2, scale=0.8, pagecommand={\thispagestyle{plain}}]
+    {pdf/top10_overlay_FINETUNED_up_0_0.pdf}
+
+
+% ------------------------------------------------------------
+% ---------- Supplemental Attenuation Result ----------
+% ------------------------------------------------------------
+\section{Supplemental Attenuation Results}
+% --- down.2.1 ---
+\includepdf[
+    pages=1-10, 
+    scale=0.8, 
+    pagecommand={\thispagestyle{plain}}, 
+    addtotoc={1, figure, 1, Attenuated activation overlays for layer down.2.1, fig:atten_down}
+]{pdf/attenuated_activation_overlays_down_2_1.pdf}
+
+% --- mid.0 ---
+\includepdf[
+    pages=1-10, 
+    scale=0.8, 
+    pagecommand={\thispagestyle{plain}}, 
+    addtotoc={1, figure, 1, Attenuated activation overlays for layer mid.0, fig:atten_mid}
+]{pdf/attenuated_activation_overlays_mid_0.pdf}
+
+% --- up.0.0 ---
+\includepdf[
+    pages=1-10, 
+    scale=0.8, 
+    pagecommand={\thispagestyle{plain}}, 
+    addtotoc={1, figure, 1, Attenuated activation overlays for layer up.0.0, fig:atten_up}
+]{pdf/attenuated_activation_overlays_up_0_0.pdf}
+
+
+\newpage
+
+% ------------------------------------------------------------
+% ---------- Supplemental Segmentation Result ----------
+% ------------------------------------------------------------
+\section{Supplemental Segmentation Results}
+% --- down ---
+\includepdf[
+    pages=1-10, 
+    scale=0.8, 
+    pagecommand={\thispagestyle{plain}}, 
+    addtotoc={1, figure, 1, Average face feature segmentation for layer 2.1, fig:seg_base}
+]{pdf/average_face_feature_segmentation_TRANSPOSE.pdf}
+
+% --- mid ---
+\includepdf[
+    pages=1-10, 
+    scale=0.8, 
+    pagecommand={\thispagestyle{plain}}, 
+    addtotoc={1, figure, 1, Average face feature segmentation for layer mid.0, fig:seg_mid}
+]{pdf/average_face_feature_segmentation_mid_TRANSPOSE.pdf}
+
+
+% --- up ---
+\includepdf[
+    pages=1-10, 
+    scale=0.8, 
+    pagecommand={\thispagestyle{plain}}, 
+    addtotoc={1, figure, 1, Average face feature segmentation for layer up.0.0, fig:seg_up}
+]{pdf/average_face_feature_segmentation_up_TRANSPOSE.pdf}
+
+
+% ------------------------------------------------------------
+% ---------- Supplemental Dose Response Result ----------
+% ------------------------------------------------------------
+\section{Supplemental Dose Response Results}
+
+% --- down.2.1 ---
+\includepdf[
+    pages=1-10, 
+    scale=0.8, 
+    pagecommand={\thispagestyle{plain}}, 
+    addtotoc={1, figure, 1, Dose response curve for layer down.2.1, fig:dose_down}
+]{pdf/dose_response_down_2_1.pdf}
+
+% --- mid.0 ---
+\includepdf[
+    pages=1-10, 
+    scale=0.8, 
+    pagecommand={\thispagestyle{plain}}, 
+    addtotoc={1, figure, 1, Dose response curve for layer mid.0, fig:dose_mid}
+]{pdf/dose_response_mid_0.pdf}
+
+% --- up.0.0 ---
+\includepdf[
+    pages=1-10, 
+    scale=0.8, 
+    pagecommand={\thispagestyle{plain}}, 
+    addtotoc={1, figure, 1, Dose response curve for layer up.0.0, fig:dose_up}
+]{pdf/dose_response_up_0_0.pdf}
 
 
 \end{document}
